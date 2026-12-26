@@ -147,13 +147,19 @@ window.savePlayerName=async function(id){
  await loadData();alert('Spielername gespeichert.');
 };
 window.removePlayer=async function(id){
- if(!isAdmin)return;
+ if(!isAdmin){alert('Bitte zuerst als Administrator anmelden.');return;}
  const player=players.find(p=>p.id===id);if(!player)return;
- if(matches.some(m=>m.player_a===id||m.player_b===id)){alert('Dieser Spieler ist noch im Spielplan eingetragen. Bitte zuerst die betreffenden Begegnungen anpassen.');return;}
- if(!confirm('Spieler "'+player.name+'" wirklich entfernen?'))return;
- const {error}=await db.from('players').delete().eq('id',id);
- if(error){alert('Spieler konnte nicht entfernt werden: '+error.message);return;}
- await loadData();alert('Spieler entfernt.');
+ const linkedMatches=matches.filter(m=>m.player_a===id||m.player_b===id);
+ const promptText='Spieler "'+player.name+'" wirklich vollständig entfernen?\n\nDabei werden '+linkedMatches.length+' zugehörige Begegnung(en) einschließlich eingetragener Ergebnisse gelöscht. Andere Spieler und Begegnungen bleiben erhalten.';
+ if(!confirm(promptText))return;
+ if(linkedMatches.length){
+  const {error:matchError}=await db.from('matches').delete().or('player_a.eq.'+encodeURIComponent(id)+',player_b.eq.'+encodeURIComponent(id));
+  if(matchError){alert('Die Begegnungen konnten nicht gelöscht werden: '+matchError.message+'\nDer Spieler wurde nicht gelöscht. Bitte Datenbank-Berechtigungen prüfen.');return;}
+ }
+ const {error:playerError}=await db.from('players').delete().eq('id',id);
+ if(playerError){alert('Die Begegnungen wurden gelöscht, aber der Spieler konnte nicht entfernt werden: '+playerError.message+'\nBitte Berechtigungen der players-Tabelle prüfen.');await loadData();return;}
+ await loadData();
+ alert('Spieler und '+linkedMatches.length+' zugehörige Begegnung(en) wurden entfernt.');
 };
 window.saveMatch=async function(id){const a=Number($('a'+id).value),b=Number($('b'+id).value);if($('a'+id).value===''||$('b'+id).value===''||!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||a>3||b>3||a===b){alert('Bitte ein gültiges Ergebnis eintragen (0 bis 3 Legs, kein Unentschieden).');return;}const {error}=await db.from('matches').update({legs_a:a,legs_b:b,done:true}).eq('id',id);if(error){alert('Speichern fehlgeschlagen: '+error.message);return;}await loadData();alert('Ergebnis gespeichert.');};
 async function loadData(){const [pr,mr]=await Promise.all([db.from('players').select('id,name'),db.from('matches').select('id,round,player_a,player_b,legs_a,legs_b,done')]);if(pr.error||mr.error){$('connectionNote').innerHTML='<strong>Verbindungsfehler:</strong> '+esc(pr.error?.message||mr.error?.message);return;}players=pr.data||[];matches=mr.data||[];render();}
