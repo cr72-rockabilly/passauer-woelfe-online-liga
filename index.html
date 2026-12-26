@@ -85,7 +85,7 @@ function renderPlayerManager(){
    return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)">
      <input id="${esc(inputId)}" aria-label="Spielername ${esc(p.name)}" maxlength="40" value="${esc(p.name)}" style="min-width:160px;flex:1;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0d121a;color:var(--white)">
      <button type="button" onclick="savePlayerName(${JSON.stringify(p.id)})" style="padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#1b2330;color:white">Namen speichern</button>
-     <button type="button" onclick="removePlayer(${JSON.stringify(p.id)})" title="Spieler einschließlich seiner Begegnungen entfernen" style="padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#35151b;color:#ffc6cd">Entfernen</button>
+     <button type="button" onclick='removePlayer(${JSON.stringify(p.id)})' title="Spieler einschließlich seiner Begegnungen entfernen" style="padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#35151b;color:#ffc6cd">Entfernen</button>
    </div>`;
  }).join('') || '<p class="empty">Noch keine Spieler vorhanden.</p>';
 }
