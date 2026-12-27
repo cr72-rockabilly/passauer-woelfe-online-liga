@@ -28,6 +28,19 @@ footer{color:#7e8999;text-align:center;padding:24px;font-size:12px}
 <section class="card"><h2>Ligatabelle</h2><div id="tableWrap"><p class="empty">Ligatabelle wird geladen …</p></div></section>
 <section class="card"><h2>Spielplan & Ergebnisse</h2><div id="matches"><p class="empty">Begegnungen werden geladen …</p></div></section>
 </div>
+<section class="card" style="margin-top:18px"><h2>Spielerbereich</h2>
+<p class="empty" id="playerMessage">Spieler können sich hier mit ihrer persönlichen E-Mail-Adresse und ihrem Passwort anmelden.</p>
+<div id="playerLoginBox" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+<input id="playerEmail" type="email" autocomplete="username" placeholder="Spieler-E-Mail-Adresse" style="min-width:190px;flex:1;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d121a;color:var(--white)">
+<input id="playerPassword" type="password" autocomplete="current-password" placeholder="Passwort" style="min-width:160px;flex:1;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d121a;color:var(--white)">
+<button id="playerLoginBtn" type="button" style="padding:11px 16px;border:0;border-radius:9px;background:var(--red);color:white;font-weight:700">Als Spieler anmelden</button>
+</div>
+<div id="playerPanel" hidden style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#10151d">
+<strong id="playerWelcome">Spieler angemeldet</strong>
+<p class="empty" style="margin-top:6px">Dein Zugang ist angemeldet. PIN-Einrichtung und Ergebnisbestätigung werden im nächsten Schritt ergänzt.</p>
+<button id="playerLogoutBtn" type="button" style="margin-top:8px;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:#1b2330;color:white">Abmelden</button>
+</div>
+</section>
 <section class="card" style="margin-top:18px"><h2>Administrator</h2>
 <p class="empty" id="adminMessage">Nur der Liga-Administrator kann sich anmelden und Ergebnisse bearbeiten.</p>
 <div id="loginBox" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -44,17 +57,6 @@ footer{color:#7e8999;text-align:center;padding:24px;font-size:12px}
 </div>
 <button id="repairMatchesBtn" type="button" style="margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-radius:9px;background:#1b2330;color:white;font-weight:700">Fehlende Begegnungen ergänzen</button>
 <div id="playerAdminList" style="margin-top:12px"></div>
-<div class="card" style="margin-top:14px;background:#10151d">
- <h3 style="margin:0 0 8px;font-size:17px">Liga-Begegnung anlegen</h3>
- <p class="empty" style="margin:0 0 12px">Der Administrator legt hier eine offizielle Begegnung an. Trainings- und öffentliche Autodarts-Spiele zählen dadurch nicht automatisch zur Liga.</p>
- <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-  <select id="challengePlayerA" aria-label="Erster Spieler" style="min-width:170px;flex:1;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d121a;color:var(--white)"></select>
-  <span class="versus">gegen</span>
-  <select id="challengePlayerB" aria-label="Zweiter Spieler" style="min-width:170px;flex:1;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d121a;color:var(--white)"></select>
-  <button id="createChallengeBtn" type="button" style="padding:11px 14px;border:0;border-radius:9px;background:var(--red);color:white;font-weight:700">Begegnung anlegen</button>
- </div>
- <div id="challengeAdminList" style="margin-top:14px"><p class="empty">Noch keine Liga-Begegnungen angelegt.</p></div>
-</div>
 </div>
 <p class="empty" style="margin-top:16px">Ergebnisse bearbeiten: Legs eintragen und speichern. Ein Ergebnis gilt als abgeschlossen, wenn beide Felder ausgefüllt sind.</p>
 <div id="editMatches" style="margin-top:10px"></div></div>
@@ -67,7 +69,7 @@ footer{color:#7e8999;text-align:center;padding:24px;font-size:12px}
 const SUPABASE_URL = 'https://kddcjeuftdflsqwishym.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_8_b0flSiu0iNeYzkiENz6w_-E8_2WII';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-let players = [], matches = [], challenges = [], isAdmin = false;
+let players = [], matches = [], isAdmin = false;
 const $ = id => document.getElementById(id);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function standings(){
@@ -96,7 +98,7 @@ function renderPlayerManager(){
    return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)">
      <input id="${esc(inputId)}" aria-label="Spielername ${esc(p.name)}" maxlength="40" value="${esc(p.name)}" style="min-width:160px;flex:1;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0d121a;color:var(--white)">
      <button type="button" onclick="savePlayerName(${JSON.stringify(p.id)})" style="padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#1b2330;color:white">Namen speichern</button>
-     <button type="button" onclick='removePlayer(${JSON.stringify(p.id)})' title="Spieler einschließlich seiner Begegnungen entfernen" style="padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#35151b;color:#ffc6cd">Entfernen</button>
+     <button type="button" onclick="removePlayer(${JSON.stringify(p.id)})" ${linked?'disabled title="Spieler hat noch Begegnungen"':''} style="padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:${linked?'#202631':'#35151b'};color:${linked?'#7f8997':'#ffc6cd'};opacity:${linked?'.55':'1'}">Entfernen</button>
    </div>`;
  }).join('') || '<p class="empty">Noch keine Spieler vorhanden.</p>';
 }
@@ -158,61 +160,40 @@ window.savePlayerName=async function(id){
  await loadData();alert('Spielername gespeichert.');
 };
 window.removePlayer=async function(id){
- if(!isAdmin){alert('Bitte zuerst als Administrator anmelden.');return;}
+ if(!isAdmin)return;
  const player=players.find(p=>p.id===id);if(!player)return;
- const linkedMatches=matches.filter(m=>m.player_a===id||m.player_b===id);
- const promptText='Spieler "'+player.name+'" wirklich vollständig entfernen?\n\nDabei werden '+linkedMatches.length+' zugehörige Begegnung(en) einschließlich eingetragener Ergebnisse gelöscht. Andere Spieler und Begegnungen bleiben erhalten.';
- if(!confirm(promptText))return;
- if(linkedMatches.length){
-  const {error:matchError}=await db.from('matches').delete().or('player_a.eq.'+encodeURIComponent(id)+',player_b.eq.'+encodeURIComponent(id));
-  if(matchError){alert('Die Begegnungen konnten nicht gelöscht werden: '+matchError.message+'\nDer Spieler wurde nicht gelöscht. Bitte Datenbank-Berechtigungen prüfen.');return;}
- }
- const {error:playerError}=await db.from('players').delete().eq('id',id);
- if(playerError){alert('Die Begegnungen wurden gelöscht, aber der Spieler konnte nicht entfernt werden: '+playerError.message+'\nBitte Berechtigungen der players-Tabelle prüfen.');await loadData();return;}
- await loadData();
- alert('Spieler und '+linkedMatches.length+' zugehörige Begegnung(en) wurden entfernt.');
+ if(matches.some(m=>m.player_a===id||m.player_b===id)){alert('Dieser Spieler ist noch im Spielplan eingetragen. Bitte zuerst die betreffenden Begegnungen anpassen.');return;}
+ if(!confirm('Spieler "'+player.name+'" wirklich entfernen?'))return;
+ const {error}=await db.from('players').delete().eq('id',id);
+ if(error){alert('Spieler konnte nicht entfernt werden: '+error.message);return;}
+ await loadData();alert('Spieler entfernt.');
 };
 window.saveMatch=async function(id){const a=Number($('a'+id).value),b=Number($('b'+id).value);if($('a'+id).value===''||$('b'+id).value===''||!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||a>3||b>3||a===b){alert('Bitte ein gültiges Ergebnis eintragen (0 bis 3 Legs, kein Unentschieden).');return;}const {error}=await db.from('matches').update({legs_a:a,legs_b:b,done:true}).eq('id',id);if(error){alert('Speichern fehlgeschlagen: '+error.message);return;}await loadData();alert('Ergebnis gespeichert.');};
-function renderChallengeManager(){
- const a=$('challengePlayerA'),b=$('challengePlayerB'); if(!a||!b)return;
- const opts=players.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
- const oldA=a.value,oldB=b.value; a.innerHTML=opts;b.innerHTML=opts;
- if(players.some(p=>p.id===oldA))a.value=oldA; if(players.some(p=>p.id===oldB))b.value=oldB;
- if(players.length>1&&a.value===b.value)b.selectedIndex=1;
- const labels={pending:'Offen',confirmed:'Bestätigt',completed:'Abgeschlossen',cancelled:'Abgebrochen'};
- $('challengeAdminList').innerHTML=challenges.length?challenges.slice().sort((x,y)=>new Date(y.created_at)-new Date(x.created_at)).map(c=>{
-  const pa=players.find(p=>p.id===c.player_a_id),pb=players.find(p=>p.id===c.player_b_id);
-  const score=c.legs_a!=null&&c.legs_b!=null?` · ${c.legs_a}:${c.legs_b}`:'';
-  const actions=c.status==='pending'?`<button type="button" onclick="setChallengeStatus(${c.id},'confirmed')" style="padding:8px 10px;border:0;border-radius:8px;background:var(--red);color:white">Bestätigen</button> <button type="button" onclick="setChallengeStatus(${c.id},'cancelled')" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#1b2330;color:white">Abbrechen</button>`:c.status==='confirmed'?`<button type="button" onclick="setChallengeStatus(${c.id},'cancelled')" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#1b2330;color:white">Abbrechen</button>`:'';
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--line)"><div><strong>${esc(pa?.name||c.player_a_id)} – ${esc(pb?.name||c.player_b_id)}</strong><div class="versus">${labels[c.status]||c.status}${score}</div></div><div>${actions}</div></div>`;
- }).join(''):'<p class="empty">Noch keine Liga-Begegnungen angelegt.</p>';
-}
-window.createChallenge=async function(){
- if(!isAdmin)return; const player_a_id=$('challengePlayerA').value,player_b_id=$('challengePlayerB').value;
- if(!player_a_id||!player_b_id||player_a_id===player_b_id){alert('Bitte zwei unterschiedliche Spieler auswählen.');return;}
- const pair=[player_a_id,player_b_id].sort();
- if(challenges.some(c=>c.status!=='cancelled'&&[c.player_a_id,c.player_b_id].sort().join('::')===pair.join('::'))){alert('Für diese beiden Spieler gibt es bereits eine offene oder bestätigte Liga-Begegnung.');return;}
- const {error}=await db.from('league_challenges').insert({player_a_id,player_b_id});
- if(error){alert('Begegnung konnte nicht angelegt werden: '+error.message);return;} await loadChallenges(); alert('Liga-Begegnung wurde angelegt.');
-};
-window.setChallengeStatus=async function(id,status){
- if(!isAdmin||!['confirmed','cancelled'].includes(status))return;
- const update=status==='confirmed'?{status,confirmed_at:new Date().toISOString()}:{status};
- const {error}=await db.from('league_challenges').update(update).eq('id',id);
- if(error){alert('Status konnte nicht geändert werden: '+error.message);return;} await loadChallenges();
-};
-async function loadChallenges(){
- const {data,error}=await db.from('league_challenges').select('id,player_a_id,player_b_id,status,created_at,confirmed_at,completed_at,autodarts_match_id,legs_a,legs_b');
- if(error){$('challengeAdminList').innerHTML='<p class="empty">Liga-Begegnungen konnten nicht geladen werden: '+esc(error.message)+'</p>';return;}
- challenges=data||[]; if(isAdmin)renderChallengeManager();
-}
-async function loadData(){const [pr,mr]=await Promise.all([db.from('players').select('id,name'),db.from('matches').select('id,round,player_a,player_b,legs_a,legs_b,done')]);if(pr.error||mr.error){$('connectionNote').innerHTML='<strong>Verbindungsfehler:</strong> '+esc(pr.error?.message||mr.error?.message);return;}players=pr.data||[];matches=mr.data||[];render();if(isAdmin)await loadChallenges();}
-async function checkSession(){const {data:{session}}=await db.auth.getSession();if(!session){isAdmin=false;$('loginBox').hidden=false;$('adminPanel').hidden=true;$('adminMessage').textContent='Nur der Liga-Administrator kann sich anmelden und Ergebnisse bearbeiten.';return;}const {data,error}=await db.rpc('is_admin');if(error||data!==true){isAdmin=false;$('adminMessage').textContent='Angemeldet, aber diesem Benutzer ist keine Administratorrolle zugeordnet.';$('loginBox').hidden=true;$('adminPanel').hidden=true;return;}isAdmin=true;$('loginBox').hidden=true;$('adminPanel').hidden=false;$('adminMessage').textContent='Du bist als Liga-Administrator angemeldet.';renderEditor();await loadChallenges();}
-$('addPlayerBtn').addEventListener('click',addPlayer);$('createChallengeBtn').addEventListener('click',createChallenge);
+async function loadData(){const [pr,mr]=await Promise.all([db.from('players').select('id,name'),db.from('matches').select('id,round,player_a,player_b,legs_a,legs_b,done')]);if(pr.error||mr.error){$('connectionNote').innerHTML='<strong>Verbindungsfehler:</strong> '+esc(pr.error?.message||mr.error?.message);return;}players=pr.data||[];matches=mr.data||[];render();}
+async function checkSession(){const {data:{session}}=await db.auth.getSession();if(!session){isAdmin=false;$('loginBox').hidden=false;$('adminPanel').hidden=true;$('adminMessage').textContent='Nur der Liga-Administrator kann sich anmelden und Ergebnisse bearbeiten.';return;}const {data,error}=await db.rpc('is_admin');if(error||data!==true){isAdmin=false;$('adminMessage').textContent='Angemeldet, aber diesem Benutzer ist keine Administratorrolle zugeordnet.';$('loginBox').hidden=true;$('adminPanel').hidden=true;return;}isAdmin=true;$('loginBox').hidden=true;$('adminPanel').hidden=false;$('adminMessage').textContent='Du bist als Liga-Administrator angemeldet.';renderEditor();}
+$('addPlayerBtn').addEventListener('click',addPlayer);
 $('repairMatchesBtn').addEventListener('click',repairMissingMatches);
 $('newPlayerName').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayer();});
 $('loginBtn').addEventListener('click',async()=>{const email=$('adminEmail').value.trim(),password=$('adminPassword').value;if(!email||!password){alert('Bitte E-Mail und Passwort eingeben.');return;}const {error}=await db.auth.signInWithPassword({email,password});if(error){alert('Anmeldung fehlgeschlagen: '+error.message);return;}await checkSession();});
 $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();await checkSession();});
-(async()=>{await loadData();await checkSession();})();
+async function refreshPlayerPanel(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){$('playerLoginBox').hidden=false;$('playerPanel').hidden=true;$('playerMessage').textContent='Spieler können sich hier mit ihrer persönlichen E-Mail-Adresse und ihrem Passwort anmelden.';return;}
+ const {data,error}=await db.rpc('get_my_player_account');
+ if(error){$('playerLoginBox').hidden=true;$('playerPanel').hidden=true;$('playerMessage').textContent='Anmeldung erfolgreich, aber die Spielerzuordnung ist noch nicht freigeschaltet. Der nächste Einrichtungsschritt fehlt noch.';return;}
+ const account=Array.isArray(data)?data[0]:data;
+ if(!account || account.active!==true){$('playerLoginBox').hidden=true;$('playerPanel').hidden=true;$('playerMessage').textContent='Für dieses Konto ist kein aktiver Spielerzugang hinterlegt. Bitte wende dich an den Administrator.';return;}
+ const p=players.find(x=>x.id===account.player_id);
+ $('playerLoginBox').hidden=true;$('playerPanel').hidden=false;$('playerWelcome').textContent='Angemeldet als '+(p?.name||'Spieler');$('playerMessage').textContent='Spielerzugang aktiv.';
+}
+$('playerLoginBtn').addEventListener('click',async()=>{
+ const email=$('playerEmail').value.trim(),password=$('playerPassword').value;
+ if(!email||!password){alert('Bitte E-Mail und Passwort eingeben.');return;}
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){alert('Spieler-Anmeldung fehlgeschlagen: '+error.message);return;}
+ await refreshPlayerPanel();
+});
+$('playerLogoutBtn').addEventListener('click',async()=>{await db.auth.signOut();await refreshPlayerPanel();await checkSession();});
+(async()=>{await loadData();await checkSession();await refreshPlayerPanel();})();
 </script>
 </body></html>
